@@ -53,6 +53,54 @@ Raising a stat costs 1 point per step up to 10, 2 per step up to 14, 3 per step 
 - **Terminal:** run `python3 stat-calc/point-buy.py`, pick a mode, then set stats with commands like `STR 16`. Type `done` to finish. `--test` checks the cost table against known 76-point arrays.
 - **Shareable link:** create a Google Apps Script project and paste in `Code.gs`. Add an HTML file named `index` holding the contents of `index.html`. Then choose Deploy > New deployment > Web app, with "Execute as" set to Me and "Who has access" set to Anyone.
 
+## Discord audio relay
+
+`discord-audio-relay/` is a Discord bot you run on your own computer. It joins a voice channel and plays a mix of the audio sources you point it at, so music and sound effects come from the bot instead of from your own microphone. Everyone in the call can then right-click the bot and set its volume separately from your voice.
+
+You control it from a page in your browser, which has a mixer and a list of voice channels. The mixer starts with one channel, and **Add channel** gives you more, up to 12. Each channel has its own source, volume and mute, and there is a master volume and **Mute all** for the whole mix. Muting fades out over half a second and unmuting fades back in. The bot only transmits while some channel is making sound.
+
+A channel's source can be:
+
+- **Any input device**, on macOS and Windows. This covers microphones and virtual audio cables such as VB-Cable or a Voicemeeter output.
+- **A running app**, on macOS 14.2 or later. Pick Spotify, a browser, or "All apps except Discord" and the bot gets a copy of that audio. The app keeps playing through your speakers as normal, and no virtual audio device is needed.
+
+### Prerequisites
+
+- **macOS:** `brew install uv opus`. Capturing an app also needs Apple's command line tools (`xcode-select --install`), which Homebrew has already installed.
+- **Windows:** `winget install astral-sh.uv`.
+
+`uv` downloads Python and the bot's dependencies the first time you run it.
+
+### Create the bot
+
+1. Open the [Discord Developer Portal](https://discord.com/developers/applications) and create a new application.
+2. On the **Bot** page, choose **Reset Token** and copy the token. The bot needs no privileged intents.
+
+### Usage
+
+```sh
+# macOS
+./discord-audio-relay/relay.py
+
+# Windows
+uv run discord-audio-relay\relay.py
+```
+
+The control page opens at <http://127.0.0.1:8765>. The first time, paste the bot token and use the **Add the bot to a server** link to invite it. After that, choose a source for the first mixer channel and press **Join** on a voice channel. Press Ctrl+C in the terminal to quit.
+
+Use `--port` to change the port and `--no-browser` to stop the page opening by itself.
+
+Add `--lan` to open the control page from another device on the same network, such as a phone. The relay prints the address to use. There is no password, so anyone on that network can control the mixer and move the bot; leave it off on networks you do not trust. The bot token can still only be changed on the computer running the relay.
+
+The token and your mixer channels are saved in `discord-audio-relay/config.json`, which git ignores. Set `DISCORD_TOKEN` instead if you would rather not save the token.
+
+### macOS permissions
+
+- The first time you pick an app, macOS asks whether "Discord Audio Relay" may record this computer's audio. If you decline, the bot receives silence. Change it later in System Settings > Privacy & Security > Screen & System Audio Recording.
+- The first time you pick an input device, macOS asks whether your terminal may use the microphone.
+
+If you want a virtual output device on macOS instead of capturing an app, install [BlackHole](https://github.com/ExistentialAudio/BlackHole) with `brew install blackhole-2ch`, send audio to "BlackHole 2ch", and pick it as the source.
+
 ## Related projects
 
 - [Elective Action Order](https://github.com/skaynor/ElectiveActionOrder): a Roll20 API script for popcorn initiative, where whoever has the current turn picks who acts next.

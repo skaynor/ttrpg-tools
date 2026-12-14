@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discord Audio Relay</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f3f1ec; --card: #fffdf9; --line: #ddd8cc; --text: #23211c; --muted: #6f6a5e;
+    --accent: #5b4bd6; --accent-text: #fff; --good: #1f8a4c; --bad: #b3372b; --track: #e6e1d5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17161a; --card: #201f25; --line: #34323c; --text: #ecebf1; --muted: #9a97a6;
+      --accent: #8f82ff; --accent-text: #14131a; --good: #4cc27d; --bad: #ff7b6b; --track: #2c2a33;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 620px; margin: 0 auto; padding: 28px 16px 48px; display: grid; gap: 16px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+  h2 { font-size: 13px; margin: 0 0 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  p { margin: 0 0 12px; }
+  a { color: var(--accent); }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .error { color: var(--bad); margin: 10px 0 0; }
+  .error:empty, .note:empty { display: none; }
+  .note { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .grow { flex: 1; min-width: 0; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--card); font-size: 13px; white-space: nowrap;
+  }
+  .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .pill.ready::before { background: var(--good); }
+  .pill.error::before { background: var(--bad); }
+  .pill.connecting::before { animation: pulse 1s infinite alternate; }
+  @keyframes pulse { to { opacity: 0.25; } }
+
+  button, select, input[type="password"] {
+    font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); padding: 8px 12px; min-height: 38px;
+  }
+  select, input[type="password"] { width: 100%; }
+  button { cursor: pointer; white-space: nowrap; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+  button.link { border: 0; background: none; padding: 0; min-height: 0; color: var(--accent); text-decoration: underline; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .meter { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; margin: 10px 0; }
+  .meter > div { height: 100%; width: 0; background: var(--good); border-radius: 4px; transition: width 90ms linear; }
+  .meter.idle > div { background: var(--muted); }
+  .volume label { width: 54px; color: var(--muted); font-size: 13px; }
+  .volume input { flex: 1; min-width: 0; accent-color: var(--accent); }
+  .volume output { width: 46px; text-align: right; font-variant-numeric: tabular-nums; }
+  .volume button { width: 86px; }
+  button[aria-pressed="true"] { border-color: var(--bad); color: var(--bad); }
+
+  .strips { display: grid; gap: 10px; }
+  .strip { border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+  .strip .remove { width: 38px; padding: 0; }
+  .strip .error { margin: 8px 0 0; }
+  .mixer-actions { margin: 12px 0 14px; }
+  .mixer-actions .live { color: var(--good); font-weight: 600; }
+  #sending { text-align: right; font-size: 13px; color: var(--muted); }
+  .master { border-top: 1px solid var(--line); padding-top: 14px; }
+
+  .channels { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+  .channels li {
+    display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px;
+    border: 1px solid var(--line); border-radius: 8px;
+  }
+  .channels li.current { border-color: var(--good); }
+  .channels .name { font-weight: 600; overflow-wrap: anywhere; }
+  .channels .members { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Discord Audio Relay</h1>
+    <span id="pill" class="pill">Starting…</span>
+  </header>
+
+  <section id="token-card" hidden>
+    <h2>Bot token</h2>
+    <p>Paste your bot's token from the <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">Discord Developer Portal</a> (your application, then Bot, then Reset Token). It is saved on this computer only.</p>
+    <form id="token-form" class="row">
+      <input id="token" class="grow" type="password" autocomplete="off" placeholder="Bot token" required>
+      <button class="primary">Connect</button>
+    </form>
+    <p id="bot-error" class="error"></p>
+  </section>
+
+  <section>
+    <h2>Mixer</h2>
+    <div id="strips" class="strips"></div>
+    <div class="row mixer-actions">
+      <button id="add-channel">Add channel</button>
+      <button id="refresh" title="Look for new devices and apps">Refresh sources</button>
+      <span id="sending" class="grow"></span>
+    </div>
+    <div class="row volume master">
+      <label for="volume">Master</label>
+      <input id="volume" type="range" min="0" max="200" step="1" value="100">
+      <output id="volume-out" for="volume">100%</output>
+      <button id="mute" aria-pressed="false">Mute all</button>
+    </div>
+    <p id="audio-error" class="error"></p>
+    <p id="audio-note" class="note"></p>
+  </section>
+
+  <section>
+    <h2>Voice channel</h2>
+    <div id="voice-body"></div>
+    <p id="voice-error" class="error"></p>
+  </section>
+
+  <p id="bot-line" class="muted small" hidden></p>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let state = null;
+let changingToken = false;
+let rendered = {};
+
+async function api(path, body) {
+  const options = body === undefined ? {} : {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  };
+  const response = await fetch(path, options);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
+  return data;
+}
+
+// Run an action that returns fresh state, showing any error in `errorEl`.
+async function act(errorEl, path, body = {}) {
+  errorEl.textContent = "";
+  delete errorEl.dataset.action;
+  try {
+    render(await api(path, body));
+  } catch (error) {
+    errorEl.textContent = error.message;
+    errorEl.dataset.action = "failed";  // keep it until the next action
+  }
+}
+
+// Only rebuild a piece of the page when the data behind it changed, so that
+// polling does not close an open dropdown or steal focus.
+function changed(key, value) {
+  const json = JSON.stringify(value);
+  if (rendered[key] === json) return false;
+  rendered[key] = json;
+  return true;
+}
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+function render(next) {
+  state = next;
+  renderBot(next.bot);
+  renderAudio(next.audio);
+  renderVoice(next);
+}
+
+function renderBot(bot) {
+  const labels = { ready: bot.name, connecting: "Connecting to Discord…", error: "Not connected", "needs-token": "Needs a bot token" };
+  $("pill").className = `pill ${bot.status}`;
+  $("pill").textContent = labels[bot.status];
+  $("token-card").hidden = !(changingToken || bot.status === "needs-token" || bot.status === "error");
+  $("bot-error").textContent = bot.error || "";
+
+  if (changed("bot-line", [bot.status, bot.invite_url, changingToken])) {
+    const line = $("bot-line");
+    line.hidden = bot.status !== "ready";
+    line.replaceChildren();
+    if (bot.status === "ready") {
+      const change = el("button", { className: "link", textContent: "Change bot token" });
+      change.onclick = () => { changingToken = true; render(state); $("token").focus(); };
+      line.append(
+        el("a", { href: bot.invite_url, target: "_blank", rel: "noopener", textContent: "Add the bot to a server" }),
+        " · ", change);
+    }
+  }
+}
+
+const strips = new Map();  // mixer channel id -> its elements
+
+function createStrip(id) {
+  const update = (body) => act($("audio-error"), `/api/channels/${id}`, body);
+  const select = el("select", { className: "grow", ariaLabel: "Audio source" });
+  select.onchange = () => update({ source: select.value });
+  const remove = el("button", { className: "remove", textContent: "✕", title: "Remove this channel", ariaLabel: "Remove this channel" });
+  remove.onclick = () => act($("audio-error"), `/api/channels/${id}/remove`);
+  const bar = el("div");
+  const meter = el("div", { className: "meter idle", role: "meter", ariaLabel: "Level" }, bar);
+  const slider = el("input", { type: "range", min: 0, max: 200, step: 1, ariaLabel: "Channel volume" });
+  const output = el("output");
+  slider.oninput = () => {
+    output.textContent = `${slider.value}%`;
+    api(`/api/channels/${id}`, { volume: slider.value / 100 }).catch(() => {});
+  };
+  const mute = el("button");
+  mute.onclick = () => update({ muted: mute.getAttribute("aria-pressed") !== "true" });
+  const error = el("p", { className: "error" });
+  const root = el("div", { className: "strip" },
+    el("div", { className: "row" }, select, remove),
+    meter,
+    el("div", { className: "row volume" }, el("label", { textContent: "Volume" }), slider, output, mute),
+    error);
+  $("strips").append(root);
+  const strip = { root, select, remove, meter, bar, slider, output, mute, error, sourcesKey: null };
+  strips.set(id, strip);
+  return strip;
+}
+
+function fillSources(select, sources, selected) {
+  select.replaceChildren(el("option", { value: "", textContent: "Choose a source…" }));
+  const groups = { app: "Apps on this Mac", device: "Input devices" };
+  for (const [kind, label] of Object.entries(groups)) {
+    const matching = sources.filter((source) => source.kind === kind);
+    if (!matching.length) continue;
+    const group = el("optgroup", { label });
+    for (const source of matching) {
+      let text = source.name;
+      if (source.missing) text += kind === "app" ? " (not running)" : " (not connected)";
+      else if (source.playing) text += " (playing)";
+      else if (source.default) text += " (default)";
+      group.append(el("option", { value: source.id, textContent: text }));
+    }
+    select.append(group);
+  }
+  select.value = selected || "";
+}
+
+function renderAudio(audio) {
+  const ids = audio.channels.map((channel) => channel.id);
+  for (const [id, strip] of strips) {
+    if (!ids.includes(id)) { strip.root.remove(); strips.delete(id); }
+  }
+  for (const channel of audio.channels) {
+    const strip = strips.get(channel.id) || createStrip(channel.id);
+    // Leave a control alone while it is being used, so that polling does
+    // not close an open dropdown or fight a slider that is being dragged.
+    const sourcesKey = JSON.stringify([audio.sources, channel.source]);
+    if (strip.sourcesKey !== sourcesKey && document.activeElement !== strip.select) {
+      fillSources(strip.select, audio.sources, channel.source);
+      strip.sourcesKey = sourcesKey;
+    }
+    if (document.activeElement !== strip.slider) {
+      strip.slider.value = Math.round(channel.volume * 100);
+      strip.output.textContent = `${Math.round(channel.volume * 100)}%`;
+    }
+    strip.mute.textContent = channel.muted ? "Unmute" : "Mute";
+    strip.mute.setAttribute("aria-pressed", channel.muted);
+    strip.remove.hidden = audio.channels.length < 2;
+    strip.error.textContent = channel.error || "";
+  }
+  $("add-channel").disabled = audio.channels.length >= 12;
+  if (document.activeElement !== $("volume")) {
+    $("volume").value = Math.round(audio.volume * 100);
+    $("volume-out").textContent = `${Math.round(audio.volume * 100)}%`;
+  }
+  $("mute").textContent = audio.muted ? "Unmute all" : "Mute all";
+  $("mute").setAttribute("aria-pressed", audio.muted);
+  if (!$("audio-error").dataset.action) $("audio-error").textContent = audio.error || "";
+  $("audio-note").textContent = audio.note || "";
+}
+
+function renderVoice({ bot, guilds, voice }) {
+  if (!changed("voice", [bot.status, guilds, voice])) return;
+  const body = $("voice-body");
+  body.replaceChildren();
+  if (bot.status !== "ready") {
+    body.append(el("p", { className: "muted", textContent: "Connect the bot to see its voice channels." }));
+    return;
+  }
+  if (!guilds.length) {
+    body.append(el("p", {}, "The bot is not in any servers yet. ",
+      el("a", { href: bot.invite_url, target: "_blank", rel: "noopener", textContent: "Add it to a server" }),
+      ", then it will show up here."));
+    return;
+  }
+
+  const saved = localStorage.getItem("guild");
+  const guild = guilds.find((g) => g.id === (voice ? voice.guild_id : saved)) || guilds.find((g) => g.id === saved) || guilds[0];
+  const select = el("select", { ariaLabel: "Server" });
+  for (const g of guilds) select.append(el("option", { value: g.id, textContent: g.name }));
+  select.value = guild.id;
+  select.onchange = () => { localStorage.setItem("guild", select.value); rendered.voice = null; renderVoice(state); };
+  body.append(select);
+
+  const list = el("ul", { className: "channels" });
+  for (const channel of guild.channels) {
+    const current = voice && voice.channel_id === channel.id;
+    const button = el("button", { textContent: current ? "Leave" : voice && voice.guild_id === guild.id ? "Move here" : "Join" });
+    if (!current) button.className = "primary";
+    button.disabled = !current && !channel.joinable;
+    if (button.disabled) button.title = "The bot needs View Channel, Connect and Speak here";
+    button.onclick = async () => {
+      button.disabled = true;
+      await act($("voice-error"), current ? "/api/leave" : "/api/join", { channel_id: channel.id });
+      button.disabled = false;
+    };
+    const members = channel.members.length ? channel.members.join(", ") : "Empty";
+    list.append(el("li", { className: current ? "current" : "" },
+      el("div", { className: "grow" },
+        el("div", { className: "name", textContent: channel.name }),
+        el("div", { className: "members", textContent: current ? `Bot is here · ${members}` : members })),
+      button));
+  }
+  if (!guild.channels.length) list.append(el("li", { className: "muted", textContent: "This server has no voice channels." }));
+  body.append(list);
+}
+
+function renderLevel({ levels, transmitting }) {
+  const channels = state ? state.audio.channels : [];
+  for (const channel of channels) {
+    const strip = strips.get(channel.id);
+    if (!strip) continue;
+    // Map -60..0 dBFS onto the bar.
+    const level = levels[channel.id] || 0;
+    const db = level > 0 ? 20 * Math.log10(level) : -Infinity;
+    const percent = Math.max(0, Math.min(100, ((db + 60) / 60) * 100));
+    strip.bar.style.width = `${percent}%`;
+    strip.meter.classList.toggle("idle", channel.muted || state.audio.muted);
+    strip.meter.setAttribute("aria-valuenow", Math.round(percent));
+  }
+  $("sending").textContent = transmitting ? "Sending to Discord" : state && state.voice ? "In channel, not sending" : "";
+  $("sending").className = transmitting ? "grow live" : "grow";
+}
+
+$("token-form").onsubmit = async (event) => {
+  event.preventDefault();
+  changingToken = false;
+  await act($("bot-error"), "/api/token", { token: $("token").value });
+  $("token").value = "";
+};
+$("add-channel").onclick = () => act($("audio-error"), "/api/channels");
+$("refresh").onclick = () => act($("audio-error"), "/api/sources/refresh");
+$("mute").onclick = () => act($("audio-error"), "/api/master", { muted: !state.audio.muted });
+$("volume").oninput = () => {
+  $("volume-out").textContent = `${$("volume").value}%`;
+  api("/api/master", { volume: $("volume").value / 100 }).catch(() => {});
+};
+
+async function pollState() {
+  try {
+    render(await api("/api/state"));
+  } catch {
+    $("pill").className = "pill error";
+    $("pill").textContent = "Relay is not running";
+  }
+  setTimeout(pollState, 1000);
+}
+async function pollLevel() {
+  try {
+    renderLevel(await api("/api/level"));
+  } catch {
+    renderLevel({ levels: {}, transmitting: false });
+  }
+  setTimeout(pollLevel, 100);
+}
+pollState();
+pollLevel();
+</script>
+</body>
+</html>

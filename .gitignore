@@ -9,3 +9,7 @@
 
 # Python bytecode
 __pycache__/
+
+# Discord audio relay: saved bot token and the compiled macOS helper
+discord-audio-relay/config.json
+discord-audio-relay/.build/
