@@ -6,7 +6,7 @@ Set of scripts to help me with campaigns.
 
 ## Music downloader
 
-`music_downloader/yt2opus` downloads the audio from YouTube videos as 96 kbps Opus files, named after the video title.
+`music-downloader/yt2opus` downloads the audio from YouTube videos as 96 kbps Opus files, named after the video title.
 
 ### Prerequisites (macOS)
 
@@ -22,23 +22,23 @@ brew install yt-dlp ffmpeg
 
 ```sh
 # Download one or more videos into the current directory
-./music_downloader/yt2opus <url> [<url> ...]
+./music-downloader/yt2opus <url> [<url> ...]
 
 # Download into a specific folder
-OUT_DIR=~/Music/my-campaign ./music_downloader/yt2opus <url>
+OUT_DIR=~/Music/my-campaign ./music-downloader/yt2opus <url>
 
 # Download every URL listed in a file (one per line)
-xargs ./music_downloader/yt2opus < urls.txt
+xargs ./music-downloader/yt2opus < urls.txt
 
 # Download the whole playlist a URL belongs to
-./music_downloader/yt2opus --playlist <url>
+./music-downloader/yt2opus --playlist <url>
 ```
 
 By default, if a URL points to a video inside a playlist, only that video is downloaded. Add `-p` or `--playlist` to download the whole playlist instead. If one URL fails, the rest still download.
 
 ## Point buy calculator
 
-`stat_calc/` is a D&D 5e "Low Start" point buy calculator. Every stat starts at 4 instead of 8, and there are three modes:
+`stat-calc/` is a D&D 5e "Low Start" point buy calculator. Every stat starts at 4 instead of 8, and there are three modes:
 
 | Mode | Budget | Stat cap |
 |---|---|---|
@@ -50,8 +50,8 @@ Raising a stat costs 1 point per step up to 10, 2 per step up to 14, 3 per step 
 
 ### Usage
 
-- **Browser:** open `stat_calc/index.html`.
-- **Terminal:** run `python3 stat_calc/point_buy.py`, pick a mode, then set stats with commands like `STR 16`. Type `done` to finish. `--test` checks the cost table against known 76-point arrays.
+- **Browser:** open `stat-calc/index.html`.
+- **Terminal:** run `python3 stat-calc/point-buy.py`, pick a mode, then set stats with commands like `STR 16`. Type `done` to finish. `--test` checks the cost table against known 76-point arrays.
 - **Shareable link:** create a Google Apps Script project and paste in `Code.gs`. Add an HTML file named `index` holding the contents of `index.html`. Then choose Deploy > New deployment > Web app, with "Execute as" set to Me and "Who has access" set to Anyone.
 
 ## Related projects
