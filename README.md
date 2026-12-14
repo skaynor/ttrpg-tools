@@ -1,4 +1,7 @@
 # ttrpg_tools
+
+[![AI:W WRITE](https://img.shields.io/badge/AI-WRITE-grey?style=flat&logoSize=auto&labelColor=13171f)](https://0rwx.com)
+
 Set of scripts to help me with campaigns.
 
 ## Music downloader
