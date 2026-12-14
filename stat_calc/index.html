@@ -1,0 +1,311 @@
+<style>
+  :root {
+    --bg: #f6f5f2;
+    --card: #ffffff;
+    --text: #1c1b19;
+    --muted: #6b6862;
+    --border: #e2ded6;
+    --accent: #8a4f2e;
+    --accent-soft: #f1e4d8;
+    --good: #3f7d58;
+    --bad: #b3413a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #171512;
+      --card: #221f1b;
+      --text: #ece7de;
+      --muted: #a49c8e;
+      --border: #3a352d;
+      --accent: #d3915c;
+      --accent-soft: #3a2c20;
+      --good: #6fbf8f;
+      --bad: #e0685f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    padding: 2rem 1rem 4rem;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  h1 {
+    font-size: 1.5rem;
+    margin: 0 0 0.25rem;
+    letter-spacing: 0.02em;
+  }
+  .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+
+  .summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .summary .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .summary .value { font-size: 1.6rem; font-weight: 600; }
+  .summary .remaining.good { color: var(--good); }
+  .summary .remaining.bad { color: var(--bad); }
+
+  .stat-row {
+    display: grid;
+    grid-template-columns: 3.2rem 1fr auto;
+    align-items: center;
+    gap: 1rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0.7rem 1rem;
+    margin-bottom: 0.6rem;
+  }
+  .stat-name { font-weight: 700; letter-spacing: 0.03em; }
+  .stepper { display: flex; align-items: center; justify-content: center; gap: 0.75rem; }
+  .stepper button {
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 1.1rem;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .stepper button:disabled { opacity: 0.35; cursor: not-allowed; }
+  .stepper .score {
+    min-width: 2ch;
+    text-align: center;
+    font-size: 1.3rem;
+    font-weight: 700;
+  }
+  .stat-cost { text-align: right; color: var(--muted); font-size: 0.85rem; min-width: 4.5rem; }
+  .stat-cost b { color: var(--text); font-size: 1rem; }
+
+  .actions {
+    display: flex;
+    gap: 0.6rem;
+    margin-top: 1.25rem;
+  }
+  .actions button {
+    flex: 1;
+    padding: 0.7rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  .actions button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .rules {
+    margin-top: 2rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .rules summary { cursor: pointer; color: var(--text); font-weight: 600; margin-bottom: 0.5rem; }
+  .rules table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+  .rules td, .rules th { padding: 0.25rem 0.5rem; text-align: left; border-bottom: 1px solid var(--border); }
+
+  .toast {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--text);
+    color: var(--bg);
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .toast.show { opacity: 1; }
+</style>
+
+<div class="wrap">
+  <h1>Point Buy - Improved Low Start</h1>
+
+  <div class="summary">
+    <div>
+      <div class="label">Spent</div>
+      <div class="value" id="spentValue">0 / 76</div>
+    </div>
+    <div>
+      <div class="label">Remaining</div>
+      <div class="value remaining good" id="remainingValue">76</div>
+    </div>
+  </div>
+
+  <div id="statRows"></div>
+
+  <div class="actions">
+    <button id="resetBtn">Reset all to 4</button>
+    <button id="randomizeBtn">Randomize</button>
+    <button id="copyBtn" class="primary">Copy array</button>
+  </div>
+
+  <details class="rules">
+    <summary>Cost table</summary>
+    <table>
+      <tr><th>Range</th><th>Cost per point</th></tr>
+      <tr><td>4 → 10</td><td>1</td></tr>
+      <tr><td>10 → 14</td><td>2</td></tr>
+      <tr><td>14 → 16</td><td>3</td></tr>
+      <tr><td>16 → 17</td><td>4</td></tr>
+    </table>
+  </details>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // Same cumulative cost table as point_buy.py's COST_TABLE — keep these in sync.
+  const COST_TABLE = {
+    4: 0, 5: 1, 6: 2, 7: 3, 8: 4, 9: 5, 10: 6,
+    11: 8, 12: 10, 13: 12, 14: 14,
+    15: 17, 16: 20, 17: 24
+  };
+
+  const CAP = 17;
+  const BUDGET = 76;
+
+  const STAT_NAMES = ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'];
+
+  let scores = Object.fromEntries(STAT_NAMES.map(n => [n, 4]));
+
+  const rowsEl = document.getElementById('statRows');
+  const spentEl = document.getElementById('spentValue');
+  const remainingEl = document.getElementById('remainingValue');
+  const toastEl = document.getElementById('toast');
+
+  function totalCost() {
+    return STAT_NAMES.reduce((sum, n) => sum + COST_TABLE[scores[n]], 0);
+  }
+
+  function render() {
+    const spent = totalCost();
+    const remaining = BUDGET - spent;
+
+    spentEl.textContent = spent + ' / ' + BUDGET;
+    remainingEl.textContent = remaining;
+    remainingEl.classList.toggle('good', remaining >= 0);
+    remainingEl.classList.toggle('bad', remaining < 0);
+
+    rowsEl.innerHTML = '';
+    STAT_NAMES.forEach(name => {
+      const score = scores[name];
+      const cost = COST_TABLE[score];
+
+      const row = document.createElement('div');
+      row.className = 'stat-row';
+
+      const nameEl = document.createElement('div');
+      nameEl.className = 'stat-name';
+      nameEl.textContent = name;
+
+      const stepper = document.createElement('div');
+      stepper.className = 'stepper';
+
+      const minusBtn = document.createElement('button');
+      minusBtn.textContent = '–';
+      minusBtn.disabled = score <= 4;
+      minusBtn.onclick = () => { scores[name]--; render(); };
+
+      const scoreEl = document.createElement('div');
+      scoreEl.className = 'score';
+      scoreEl.textContent = score;
+
+      const plusBtn = document.createElement('button');
+      plusBtn.textContent = '+';
+      const nextCost = score < CAP ? COST_TABLE[score + 1] - cost : null;
+      const wouldExceed = score >= CAP || (spent + nextCost) > BUDGET;
+      plusBtn.disabled = wouldExceed;
+      plusBtn.onclick = () => { scores[name]++; render(); };
+
+      stepper.append(minusBtn, scoreEl, plusBtn);
+
+      const costEl = document.createElement('div');
+      costEl.className = 'stat-cost';
+      costEl.innerHTML = cost + ' pt<br><b>' + score + '</b>';
+
+      row.append(nameEl, stepper, costEl);
+      rowsEl.appendChild(row);
+    });
+  }
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    scores = Object.fromEntries(STAT_NAMES.map(n => [n, 4]));
+    render();
+  });
+
+  function randomFill() {
+    const candidate = Object.fromEntries(STAT_NAMES.map(n => [n, 4]));
+    let spent = 0;
+
+    while (true) {
+      const options = STAT_NAMES.filter(name => {
+        const score = candidate[name];
+        if (score >= CAP) return false;
+        const stepCost = COST_TABLE[score + 1] - COST_TABLE[score];
+        return spent + stepCost <= BUDGET;
+      });
+      if (options.length === 0) break;
+
+      const pick = options[Math.floor(Math.random() * options.length)];
+      const stepCost = COST_TABLE[candidate[pick] + 1] - COST_TABLE[candidate[pick]];
+      candidate[pick]++;
+      spent += stepCost;
+    }
+
+    return { candidate, remaining: BUDGET - spent };
+  }
+
+  document.getElementById('randomizeBtn').addEventListener('click', () => {
+    // A single random fill can strand a leftover point (e.g. only stats
+    // costing 2+/step remain open with 1 point left). Retry until a fill
+    // spends the budget exactly, keeping the closest miss as a fallback.
+    const MAX_ATTEMPTS = 200;
+    let best = null;
+
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+      const result = randomFill();
+      if (result.remaining === 0) {
+        scores = result.candidate;
+        render();
+        return;
+      }
+      if (!best || result.remaining < best.remaining) best = result;
+    }
+
+    scores = best.candidate;
+    render();
+  });
+
+  document.getElementById('copyBtn').addEventListener('click', () => {
+    const text = STAT_NAMES.map(n => scores[n]).join(',');
+    navigator.clipboard.writeText(text).then(() => showToast('Copied: ' + text));
+  });
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    setTimeout(() => toastEl.classList.remove('show'), 1600);
+  }
+
+  render();
+</script>
