@@ -6,13 +6,12 @@ dump a stat low for roleplay/mechanical reasons. Budgets:
 
   - 76 points, stats capped at 16
   - 76 points, stats capped at 17
-  - 100 points, stats capped at 18
 
 Cost to raise a stat is tiered (cost per +1 step, cumulative from 4):
    4  -> 10 : 1 point per step
    10 -> 14 : 2 points per step
    14 -> 16 : 3 points per step
-   16 -> 18 : 4 points per step (17-cap and 18-cap modes only)
+   16 -> 17 : 4 points (17-cap mode only)
 
 This file is written plainly on purpose (flat functions, simple dicts, no
 classes/decorators) so the logic ports 1:1 to Google Apps Script later.
@@ -37,20 +36,18 @@ COST_TABLE = {
     15: 17,
     16: 20,
     17: 24,
-    18: 28,
 }
 
 MODES = {
     "16": {"cap": 16, "budget": 76, "label": "16-cap / 76 points"},
     "17": {"cap": 17, "budget": 76, "label": "17-cap / 76 points"},
-    "18": {"cap": 18, "budget": 100, "label": "18-cap / 100 points"},
 }
 
 
 def cost_for_score(score):
     """Look up the cumulative cost to raise a stat from 4 to `score`."""
     if score not in COST_TABLE:
-        raise ValueError("Score must be an integer between 4 and 18, got %r" % (score,))
+        raise ValueError("Score must be an integer between 4 and 17, got %r" % (score,))
     return COST_TABLE[score]
 
 
@@ -103,15 +100,13 @@ def print_table(scores, mode):
 def choose_mode():
     while True:
         choice = input(
-            "Choose mode - [1] 16-cap / 76 points  [2] 17-cap / 76 points  [3] 18-cap / 100 points: "
+            "Choose mode - [1] 16-cap / 76 points  [2] 17-cap / 76 points: "
         ).strip()
         if choice == "1":
             return "16"
         if choice == "2":
             return "17"
-        if choice == "3":
-            return "18"
-        print("Please enter 1, 2, or 3.")
+        print("Please enter 1 or 2.")
 
 
 def interactive_session():

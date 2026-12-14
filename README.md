@@ -38,15 +38,14 @@ By default, if a URL points to a video inside a playlist, only that video is dow
 
 ## Point buy calculator
 
-`stat-calc/` is a D&D 5e "Low Start" point buy calculator. Every stat starts at 4 instead of 8, and there are three modes:
+`stat-calc/` is a D&D 5e "Low Start" point buy calculator. Every stat starts at 4 instead of 8, and there are two modes:
 
 | Mode | Budget | Stat cap |
 |---|---|---|
 | 16-cap | 76 points | 16 |
 | 17-cap | 76 points | 17 |
-| 18-cap | 100 points | 18 |
 
-Raising a stat costs 1 point per step up to 10, 2 per step up to 14, 3 per step up to 16, and 4 per step up to 18.
+Raising a stat costs 1 point per step up to 10, 2 per step up to 14, 3 per step up to 16, and 4 to go from 16 to 17.
 
 ### Usage
 
