@@ -1,0 +1,8 @@
+# Downloaded music (likely copyrighted, never commit)
+*.opus
+
+# yt-dlp leftovers from interrupted or failed downloads
+*.part
+*.ytdl
+*.webm
+*.m4a
