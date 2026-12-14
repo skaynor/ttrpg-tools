@@ -1,19 +1,35 @@
 #!/usr/bin/env bash
 # Download YouTube audio as 96 kbps Opus (matches the atlas-vtt music library).
-# Usage: ./yt2opus <url> [<url> ...]
+# Usage: ./yt2opus [-p|--playlist] <url> [<url> ...]
 # Files land in the current directory; set OUT_DIR to change that.
+# Playlists are skipped unless -p/--playlist is given.
 set -u
 
-if [ "$#" -eq 0 ]; then
-  echo "Usage: $0 <url> [<url> ...]" >&2
+usage() {
+  echo "Usage: $0 [-p|--playlist] <url> [<url> ...]" >&2
+  echo "  -p, --playlist  download the whole playlist when a URL has one" >&2
   exit 1
+}
+
+playlist_flag=--no-playlist
+urls=()
+for arg in "$@"; do
+  case "$arg" in
+    -p|--playlist) playlist_flag=--yes-playlist ;;
+    -h|--help) usage ;;
+    *) urls+=("$arg") ;;
+  esac
+done
+
+if [ "${#urls[@]}" -eq 0 ]; then
+  usage
 fi
 
 exec yt-dlp \
   -x --audio-format opus \
   --postprocessor-args "ffmpeg:-b:a 96k" \
-  --no-playlist \
+  "$playlist_flag" \
   --ignore-errors \
   -P "${OUT_DIR:-.}" \
   -o "%(title)s.%(ext)s" \
-  "$@"
+  "${urls[@]}"
