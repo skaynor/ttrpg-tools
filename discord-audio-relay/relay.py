@@ -167,7 +167,7 @@ def host_api() -> int:
 def list_devices() -> list[dict]:
     api = host_api()
     default_input = sd.query_hostapis(api)["default_input_device"]
-    return [
+    devices = [
         {
             "index": device["index"],
             "name": device["name"],
@@ -177,6 +177,7 @@ def list_devices() -> list[dict]:
         for device in sd.query_devices()
         if device["hostapi"] == api and device["max_input_channels"] > 0
     ]
+    return sorted(devices, key=lambda device: device["name"].casefold())
 
 
 class AppAudio:
