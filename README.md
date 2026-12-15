@@ -132,6 +132,45 @@ It needs `uv` (`brew install uv`, or `winget install astral-sh.uv` on Windows), 
 
 If the grid does not start at the corner of the image, the report also gives how far it is shifted, which is the grid offset to enter in a virtual tabletop. Only square grids are detected, not hex grids, and a very faint grid on a busy map can be missed.
 
+## Roll20 character sheets
+
+`roll20-sheets/` copies character sheets out of a Roll20 game into files: one JSON file with everything on the sheet, and one Markdown file that reads like a character sheet. It covers what Roll20's PDF export leaves out, such as feature and spell descriptions, inventory details and notes.
+
+Roll20 has no API that reaches a game's characters from outside it, and Mod scripts cannot make network requests. So a Mod script writes the sheets into a GM-only handout, and you copy them from there.
+
+It needs a Roll20 Pro subscription on the game's creator, because Mod scripts do. It works with any sheet, and gives the D&D 2024 sheet a full readable layout.
+
+### Set up (once per game)
+
+1. In the game's settings, open **Mod (API) Scripts**, choose **New Script**, paste in the contents of `roll20-sheets/sheet-export.js` and save.
+2. On the same page, set the **Mod Script Sandbox** to **1.5**. The D&D 2024 sheet works out values such as max HP, AC and skill bonuses rather than storing them, and only sandbox 1.5 can ask it for them. On 1.0 the export still has everything the sheet stores.
+
+### Export
+
+1. In the game, as the GM, type one of these in chat:
+
+   | Command | Exports |
+   |---|---|
+   | `!sheet-export` | every character a player controls |
+   | `!sheet-export --all` | every character in the game |
+   | `!sheet-export --selected` | the characters of the selected tokens |
+   | `!sheet-export Name, Name` | characters by name |
+
+2. Open the **Sheet Export** handout from the link it whispers to you, choose **Edit**, select all of the text and copy it.
+3. Run:
+
+   ```sh
+   # macOS
+   ./roll20-sheets/save-sheets.py
+
+   # Windows
+   python roll20-sheets\save-sheets.py
+   ```
+
+   It reads the clipboard and writes `NAME.json` and `NAME.md` for each character into `roll20-sheets/characters/`, which git ignores. Use `--out DIR` to write elsewhere, or pass the names of files that hold the copied text instead of using the clipboard.
+
+A large export is split over several handouts, named **Sheet Export (1 of 3)** and so on. Copy each into its own file and pass all of them: `./roll20-sheets/save-sheets.py part1.txt part2.txt part3.txt`.
+
 ## Related projects
 
 - [Elective Action Order](https://github.com/skaynor/ElectiveActionOrder): a Roll20 API script for popcorn initiative, where whoever has the current turn picks who acts next.

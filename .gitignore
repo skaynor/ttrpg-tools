@@ -13,3 +13,6 @@ __pycache__/
 # Discord audio relay: saved bot token and the compiled macOS helper
 discord-audio-relay/config.json
 discord-audio-relay/.build/
+
+# Roll20 sheet exports: players' characters, kept local
+roll20-sheets/characters/
