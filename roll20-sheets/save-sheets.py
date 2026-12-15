@@ -538,12 +538,34 @@ def describe_beacon(character: dict, store: dict) -> list[str]:
             for action in ordered(found, action_orders.get(key)):
                 entry(named(action), description=action.get("description"))
 
-    resources = by_type.get("Resource", [])
+    def with_modifiers(item: dict) -> dict:
+        """The item with the sheet's level-based changes applied, such as the
+        extra use of Second Wind a Fighter gains at level 4."""
+        changes = [m for m in by_type.get("modifier", [])
+                   if (decode(m.get("relations")) or {}).get(item["_uid"]) == "modifies"
+                   and (number(m.get("level")) or 0) <= (level or 0)]
+        item = json.loads(json.dumps(item))
+        for change in sorted(changes, key=lambda m: number(m.get("level")) or 0):
+            for path, value in (decode(change.get("modifications")) or {}).items():
+                target, *rest = str(path).split(".")
+                if not rest:
+                    item[target] = value
+                    continue
+                node = item.setdefault(target, {})
+                for key in rest[:-1]:
+                    node = node.setdefault(key, {}) if isinstance(node, dict) else {}
+                if isinstance(node, dict):
+                    node[rest[-1]] = value
+        return item
+
+    resources = [with_modifiers(item) for item in by_type.get("Resource", [])]
     if resources:
         lines += ["", "## Resources", "", "| Resource | Left | Max | Recovers on |", "|---|---|---|---|"]
         for resource in ordered(resources, section("resources").get("resourceDisplayOrder")):
             formula = decode(resource.get("maxValueFormula")) or {}
             top = formula.get("flatValue") if isinstance(formula, dict) else None
+            if top is None and isinstance(formula, dict) and formula.get("proficiency"):
+                top = values.get("pb")  # uses equal to the proficiency bonus
             if top is None and isinstance(formula, dict) and formula.get("customFormula"):
                 top = evaluate(formula["customFormula"], values)
                 if top is None:
