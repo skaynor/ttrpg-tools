@@ -50,10 +50,6 @@ HELPER_PLIST = HERE / "mac-app-audio.plist"
 HELPER_BINARY = HERE / ".build" / "mac-app-audio"
 HELPER_SIGNING_ID = "local.ttrpg-tools.mac-app-audio"
 
-# The bot's token. A token pasted into the control page, or DISCORD_TOKEN,
-# takes priority over this one.
-BOT_TOKEN = ""
-
 # Sources are identified as "device:<name>" or "app:<bundle id>".
 DEVICE_PREFIX = "device:"
 APP_PREFIX = "app:"
@@ -601,7 +597,7 @@ class Relay:
 
     @property
     def token(self) -> str | None:
-        return os.environ.get("DISCORD_TOKEN") or self.config.get("token") or BOT_TOKEN
+        return os.environ.get("DISCORD_TOKEN") or self.config.get("token")
 
     async def start_bot(self, token: str) -> None:
         await self.stop_bot()
