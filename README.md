@@ -101,6 +101,37 @@ The token and your mixer channels are saved in `discord-audio-relay/config.json`
 
 If you want a virtual output device on macOS instead of capturing an app, install [BlackHole](https://github.com/ExistentialAudio/BlackHole) with `brew install blackhole-2ch`, send audio to "BlackHole 2ch", and pick it as the source.
 
+## Grid finder
+
+`grid-finder/find-grid.py` works out the grid of a battle map image, so you do not have to count squares.
+
+- If the map has a square grid, it reports how many squares the map is across and down and how many pixels each square is. A grid counts even when it is not drawn, as long as the walls and floors are visibly built on one.
+- If it finds no grid, it reports how many squares the map would be at the standard 70 pixels per square. When that is not a whole number, it lists the common square sizes that do fit exactly.
+
+```sh
+# macOS
+./grid-finder/find-grid.py cave.png ruins.jpg
+
+# Windows
+uv run grid-finder\find-grid.py cave.png ruins.jpg
+```
+
+```
+cave.png  (2100 x 1540 px)
+  Grid found: 30 x 22 squares, 70 px per square
+
+ruins.jpg  (3000 x 2000 px)
+  No grid found. At 70 px per square: 42.86 x 28.57 squares
+  That is not a whole number of squares. Sizes that fit exactly: 50 px (60 x 40), 100 px (30 x 20), 200 px (15 x 10)
+```
+
+It needs `uv` (`brew install uv`, or `winget install astral-sh.uv` on Windows), which downloads the rest the first time.
+
+- `--preview` saves a copy of each map with the grid drawn on it in pink, as `NAME.grid-preview.png` next to the original. Use it to check a result, especially one marked as faint.
+- `--square PX` changes the square size assumed when no grid is found.
+
+If the grid does not start at the corner of the image, the report also gives how far it is shifted, which is the grid offset to enter in a virtual tabletop. Only square grids are detected, not hex grids, and a very faint grid on a busy map can be missed.
+
 ## Related projects
 
 - [Elective Action Order](https://github.com/skaynor/ElectiveActionOrder): a Roll20 API script for popcorn initiative, where whoever has the current turn picks who acts next.
