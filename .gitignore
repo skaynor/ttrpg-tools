@@ -16,3 +16,6 @@ discord-audio-relay/.build/
 
 # Roll20 sheet exports: players' characters, kept local
 roll20-sheets/characters/
+
+# Open-source repos worked on here, each its own git repo
+atlas-vtt-open-source/
